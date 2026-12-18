@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">WR Connect</string>
+    <string name="widget_monitor_desc">Monitor 4 em 1 (WR Connect)</string>
+    <string name="widget_cpugpu_desc">CPU e GPU (WR Connect)</string>
+    <string name="widget_ramdisk_desc">RAM e disco (WR Connect)</string>
+    <string name="widget_net_desc">Rede (WR Connect)</string>
+    <string name="widget_uptime_desc">Tempo ligado e bateria (WR Connect)</string>
+    <string name="widget_control_desc">Volume, mídia e bloqueio do PC (WR Connect)</string>
+</resources>

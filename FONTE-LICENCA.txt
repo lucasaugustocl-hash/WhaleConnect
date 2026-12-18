@@ -1,0 +1,3 @@
+Fonte Plus Jakarta Sans (variavel, wght) - licenca OFL.
+Origem: https://github.com/google/fonts/tree/main/ofl/plusjakartasans
+Arquivo: app/src/main/res/font/plus_jakarta_sans.ttf (176288 bytes)
