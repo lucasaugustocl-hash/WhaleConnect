@@ -1,10 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">WR Connect</string>
-    <string name="widget_monitor_desc">Monitor 4 em 1 (WR Connect)</string>
-    <string name="widget_cpugpu_desc">CPU e GPU (WR Connect)</string>
-    <string name="widget_ramdisk_desc">RAM e disco (WR Connect)</string>
-    <string name="widget_net_desc">Rede (WR Connect)</string>
-    <string name="widget_uptime_desc">Tempo ligado e bateria (WR Connect)</string>
-    <string name="widget_control_desc">Volume, mídia e bloqueio do PC (WR Connect)</string>
+    <string name="app_name">Whale Rocket Mobile</string>
+    <string name="widget_monitor_desc">Monitor 4 em 1 (Whale Rocket Mobile)</string>
+    <string name="widget_cpugpu_desc">CPU e GPU (Whale Rocket Mobile)</string>
+    <string name="widget_ramdisk_desc">RAM e disco (Whale Rocket Mobile)</string>
+    <string name="widget_net_desc">Rede (Whale Rocket Mobile)</string>
+    <string name="widget_uptime_desc">Tempo ligado e bateria (Whale Rocket Mobile)</string>
+    <string name="widget_control_desc">Volume, mídia e bloqueio do PC (Whale Rocket Mobile)</string>
+    <string name="widget_phone_health_desc">Bateria, RAM e espaço do celular (Whale Rocket Mobile)</string>
+    <string name="widget_phone_battery_desc">Nível, temperatura e saúde da bateria (Whale Rocket Mobile)</string>
+    <string name="widget_clock_desc">Relógio e data configuráveis (Whale Rocket Mobile)</string>
+    <string name="widget_weather_desc">Clima e cidade configurável (Whale Rocket Mobile)</string>
+    <string name="widget_quick_note_desc">Nota rápida fixa na tela inicial (Whale Rocket Mobile)</string>
 </resources>

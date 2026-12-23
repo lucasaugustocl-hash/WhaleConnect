@@ -1,6 +1,10 @@
 package app.whalerocket.connect
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -62,7 +66,11 @@ fun WcNavBar(selected: Tab, onSelect: (Tab) -> Unit) {
         ) {
             val tabs = Tab.values()
             val itemWidth = maxWidth / tabs.size
-            val pillX by animateDpAsState(itemWidth * selected.ordinal, label = "pilula")
+            val pillX by animateDpAsState(
+                targetValue = itemWidth * selected.ordinal,
+                animationSpec = spring(dampingRatio = 0.78f, stiffness = 420f),
+                label = "pilula",
+            )
             val pill = RoundedCornerShape(13.dp)
             Box(
                 Modifier.offset(x = pillX).width(itemWidth).height(56.dp)
@@ -73,6 +81,16 @@ fun WcNavBar(selected: Tab, onSelect: (Tab) -> Unit) {
             Row(Modifier.fillMaxWidth().height(56.dp)) {
                 tabs.forEach { tab ->
                     val active = tab == selected
+                    val iconTint by animateColorAsState(
+                        targetValue = if (active) WcColors.AccentText else WcColors.Muted,
+                        animationSpec = tween(180),
+                        label = "navIconTint",
+                    )
+                    val labelTint by animateColorAsState(
+                        targetValue = if (active) WcColors.Text else WcColors.Muted,
+                        animationSpec = tween(180),
+                        label = "navLabelTint",
+                    )
                     Column(
                         Modifier.weight(1f).fillMaxHeight().clip(pill)
                             .selectable(selected = active, role = Role.Tab, onClick = { onSelect(tab) }),
@@ -82,12 +100,12 @@ fun WcNavBar(selected: Tab, onSelect: (Tab) -> Unit) {
                         Icon(
                             tab.icon.icon(strong = active),
                             contentDescription = null,
-                            tint = if (active) WcColors.AccentText else WcColors.Muted,
+                            tint = iconTint,
                             modifier = Modifier.size(21.dp),
                         )
                         Text(
                             tab.label,
-                            color = if (active) WcColors.Text else WcColors.Muted,
+                            color = labelTint,
                             fontSize = 10.5.sp,
                             fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
                             maxLines = 1,

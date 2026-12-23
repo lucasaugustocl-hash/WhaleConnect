@@ -231,7 +231,7 @@ fun CustomizeScreen(
             Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 8.dp)) {
                 Text("WIDGETS DA TELA INICIAL", color = WcColors.Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp)
                 Text(
-                    "Para adicionar: segure um espaço vazio da tela inicial, toque em Widgets e procure WR Connect (Monitor 4 em 1, CPU e GPU, RAM e disco, Rede, Tempo ligado e bateria e Controle rápido). Usam o tema do app.",
+                    "Para adicionar: segure um espaço vazio da tela inicial, toque em Widgets e procure Whale Rocket Mobile (Monitor 4 em 1, CPU e GPU, RAM e disco, Rede, Tempo ligado e bateria e Controle rápido). Usam o tema do app.",
                     color = WcColors.Muted, fontSize = 12.sp,
                 )
                 Text("Opacidade do fundo: ${w.opacity}%", color = WcColors.Secondary, fontSize = 12.sp)

@@ -40,6 +40,15 @@ enum class Lucide(val paths: List<String>) {
     ChevronUp(listOf("m18 15-6-6-6 6")),
     ChevronDown(listOf("m6 9 6 6 6-6")),
     QrCode(listOf("M3 3h5v5H3Z", "M16 3h5v5h-5Z", "M3 16h5v5H3Z", "M21 16h-3a2 2 0 0 0-2 2v3", "M21 21v.01", "M12 7v3a2 2 0 0 1-2 2H7", "M3 12h.01", "M12 3h.01", "M12 16v.01", "M16 12h1", "M21 12v.01", "M12 21v-1")),
+    Smartphone(listOf("M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z", "M12 18h.01")),
+    Wifi(listOf("M5 12.55a11 11 0 0 1 14.08 0", "M1.42 9a16 16 0 0 1 21.16 0", "M8.53 16.11a6 6 0 0 1 6.95 0", "M12 20h.01")),
+    Key(listOf("M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4")),
+    Shield(listOf("M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z")),
+    Timer(listOf("M10 2h4", "M12 14l3-3", "M12 22a8 8 0 1 0 0-16a8 8 0 1 0 0 16Z")),
+    Copy(listOf("M9 9h11a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V11a2 2 0 0 1 2-2Z", "M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1")),
+    Trash(listOf("M3 6h18", "M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6", "M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2")),
+    Battery(listOf("M4 7h14a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z", "M22 11v2")),
+    HardDrive(listOf("M22 12H2", "M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z", "M6 16h.01", "M10 16h.01")),
     ;
 
     private val thin by lazy { build(1.85f) }

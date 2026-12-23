@@ -8,6 +8,18 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -65,13 +77,13 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-/** Abas da tela principal. */
+/** Abas da tela principal (5 itens equilibrados; Celular primeiro, app funciona sem PC). */
 enum class Tab(val label: String, val icon: Lucide) {
-    Panel("Painel", Lucide.Radar),
+    Phone("Celular", Lucide.Smartphone),
+    Panel("PC", Lucide.Radar),
     Control("Controle", Lucide.Sliders),
     History("Histórico", Lucide.ChartLine),
     Pc("Meu PC", Lucide.Cpu),
-    Alerts("Alertas", Lucide.Bell),
 }
 
 @Composable
@@ -79,10 +91,18 @@ private fun AppRoot(vm: MainViewModel) {
     val state by vm.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var showSettings by remember { mutableStateOf(false) }
+    var showAlerts by rememberSaveable { mutableStateOf(false) }
+    var showWidgetHub by rememberSaveable { mutableStateOf(false) }
     var addingPc by remember { mutableStateOf(false) }
-    var tab by rememberSaveable { mutableStateOf(Tab.Panel) }
+    var tab by rememberSaveable { mutableStateOf(Tab.Phone) }
     var customizing by rememberSaveable { mutableStateOf(false) }
-    androidx.activity.compose.BackHandler(enabled = customizing) { customizing = false }
+    androidx.activity.compose.BackHandler(enabled = customizing || showAlerts || showWidgetHub) {
+        when {
+            showWidgetHub -> showWidgetHub = false
+            showAlerts -> showAlerts = false
+            else -> customizing = false
+        }
+    }
 
     val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
     LaunchedEffect(Unit) {
@@ -99,59 +119,103 @@ private fun AppRoot(vm: MainViewModel) {
         Unit
     }
 
+    var launched by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { launched = true }
+
     Box(Modifier.fillMaxSize().background(WcColors.Bg).statusBarsPadding().navigationBarsPadding()) {
-        if (state.pcs.isEmpty() || addingPc) {
-            PairScreen(state, onScan = scan, onPaste = { vm.pairFromText(it) })
-            if (state.pcs.isNotEmpty() && addingPc && !state.pairingWait) {
-                TextButton(onClick = { addingPc = false }, modifier = Modifier.padding(8.dp)) { Text("Voltar") }
+        val needsPair = addingPc || (state.pcs.isEmpty() && tab != Tab.Phone)
+        AnimatedVisibility(
+            visible = launched,
+            enter = fadeIn(tween(260, easing = FastOutSlowInEasing)) + scaleIn(initialScale = 0.97f, animationSpec = tween(260, easing = FastOutSlowInEasing)),
+        ) {
+        Column(Modifier.fillMaxSize()) {
+            state.message?.let { msg ->
+                Box(Modifier.fillMaxWidth().background(WcColors.Subtle).padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    Column {
+                        Text(msg, color = WcColors.Amber, fontSize = 12.sp)
+                        TextButton(onClick = { vm.dismissMessage() }) { Text("Ok", color = WcColors.Purple) }
+                    }
+                }
             }
-            LaunchedEffect(state.pcs.size, state.pairingWait) {
-                if (addingPc && !state.pairingWait && state.pcs.isNotEmpty() && state.message?.startsWith("PC pareado") == true) addingPc = false
-            }
-        } else {
-            Column(Modifier.fillMaxSize()) {
-                state.message?.let { msg ->
-                    Box(Modifier.fillMaxWidth().background(WcColors.Subtle).padding(horizontal = 16.dp, vertical = 8.dp)) {
-                        Column {
-                            Text(msg, color = WcColors.Amber, fontSize = 12.sp)
-                            TextButton(onClick = { vm.dismissMessage() }) { Text("Ok", color = WcColors.Purple) }
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                if (needsPair) {
+                    Box(Modifier.fillMaxSize()) {
+                        PairScreen(state, onScan = scan, onPaste = { vm.pairFromText(it) })
+                        if (addingPc && !state.pairingWait) {
+                            TextButton(onClick = { addingPc = false }, modifier = Modifier.padding(8.dp)) { Text("Voltar") }
+                        }
+                        LaunchedEffect(state.pcs.size, state.pairingWait) {
+                            if (addingPc && !state.pairingWait && state.pcs.isNotEmpty() && state.message?.startsWith("PC pareado") == true) {
+                                addingPc = false
+                                tab = Tab.Panel
+                            }
+                        }
+                    }
+                } else {
+                    // Em tablet as telas de lista não esticam: ficam centralizadas com no máximo 720 dp.
+                    val screenKey = when {
+                        showWidgetHub -> "widget_hub"
+                        showAlerts -> "alerts"
+                        customizing && tab == Tab.Panel -> "customize"
+                        else -> tab.name
+                    }
+                    AnimatedContent(
+                        targetState = screenKey,
+                        transitionSpec = {
+                            (fadeIn(tween(210, easing = FastOutSlowInEasing)) +
+                                slideInVertically(tween(210, easing = FastOutSlowInEasing)) { it / 28 })
+                                .togetherWith(fadeOut(tween(140)))
+                        },
+                        label = "tabTransition",
+                    ) { key ->
+                        Box(if (key == Tab.Panel.name) Modifier.fillMaxSize() else Modifier.fillMaxHeight().widthIn(max = 720.dp)) {
+                            when (key) {
+                                "widget_hub" -> WidgetHubScreen(onBack = { showWidgetHub = false })
+                                "alerts" -> Column(Modifier.fillMaxSize()) {
+                                    TextButton(onClick = { showAlerts = false }, modifier = Modifier.padding(start = 8.dp, top = 6.dp)) {
+                                        Text("← Voltar", color = WcColors.AccentText)
+                                    }
+                                    AlertsScreen(state, onChange = vm::updateAlerts)
+                                }
+                                "customize" -> CustomizeScreen(
+                                    state, onChange = vm::setLayout, onSaveProfile = vm::saveProfile, onDeleteProfile = vm::deleteProfile,
+                                    onWidgets = vm::setWidgetSettings,
+                                    onExport = { text ->
+                                        val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                                            type = "text/plain"; putExtra(android.content.Intent.EXTRA_TEXT, text)
+                                        }
+                                        context.startActivity(android.content.Intent.createChooser(send, "Exportar layout"))
+                                    },
+                                    onBack = { customizing = false },
+                                )
+                                Tab.Phone.name -> PhoneToolsScreen(
+                                    onOpenSettings = { showSettings = true },
+                                    onOpenWidgetHub = { showWidgetHub = true },
+                                )
+                                Tab.Panel.name -> Dashboard(
+                                    state, onOpenSettings = { showSettings = true }, onSelectPc = vm::select,
+                                    onCustomize = { customizing = true }, onNotes = vm::setNotes, onCountdown = vm::setCountdown,
+                                    onWake = vm::wakePc, onOpenAlerts = { showAlerts = true },
+                                )
+                                Tab.Control.name -> ControlScreen(
+                                    state, onCommand = vm::sendCommand, onCancel = vm::cancelPending,
+                                    onLoadPlans = vm::requestPlans, onLoadProcesses = vm::requestProcesses,
+                                    onAuthStart = vm::beginAuth, onAuthEnd = vm::endAuth,
+                                )
+                                Tab.History.name -> HistoryScreen(state)
+                                Tab.Pc.name -> PcScreen(state, onLoadHardware = vm::requestHardware, onLoadNetwork = vm::requestNetwork)
+                            }
                         }
                     }
                 }
-                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-                  // Em tablet as telas de lista não esticam: ficam centralizadas com no máximo 720 dp.
-                  Box(if (tab == Tab.Panel && !customizing) Modifier.fillMaxSize() else Modifier.fillMaxHeight().widthIn(max = 720.dp)) {
-                    if (customizing && tab == Tab.Panel) {
-                        CustomizeScreen(
-                            state, onChange = vm::setLayout, onSaveProfile = vm::saveProfile, onDeleteProfile = vm::deleteProfile,
-                            onWidgets = vm::setWidgetSettings,
-                            onExport = { text ->
-                                val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-                                    type = "text/plain"; putExtra(android.content.Intent.EXTRA_TEXT, text)
-                                }
-                                context.startActivity(android.content.Intent.createChooser(send, "Exportar layout"))
-                            },
-                            onBack = { customizing = false },
-                        )
-                    } else when (tab) {
-                        Tab.Panel -> Dashboard(
-                            state, onOpenSettings = { showSettings = true }, onSelectPc = vm::select,
-                            onCustomize = { customizing = true }, onNotes = vm::setNotes, onCountdown = vm::setCountdown,
-                            onWake = vm::wakePc,
-                        )
-                        Tab.Control -> ControlScreen(
-                            state, onCommand = vm::sendCommand, onCancel = vm::cancelPending,
-                            onLoadPlans = vm::requestPlans, onLoadProcesses = vm::requestProcesses,
-                            onAuthStart = vm::beginAuth, onAuthEnd = vm::endAuth,
-                        )
-                        Tab.History -> HistoryScreen(state)
-                        Tab.Pc -> PcScreen(state, onLoadHardware = vm::requestHardware, onLoadNetwork = vm::requestNetwork)
-                        Tab.Alerts -> AlertsScreen(state, onChange = vm::updateAlerts)
-                    }
-                  }
-                }
-                WcNavBar(tab) { tab = it }
             }
+            WcNavBar(tab) {
+                addingPc = false
+                showAlerts = false
+                showWidgetHub = false
+                tab = it
+            }
+        }
         }
         if (showSettings) {
             SettingsDialog(

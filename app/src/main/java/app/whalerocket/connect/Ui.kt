@@ -295,6 +295,7 @@ fun Dashboard(
     onNotes: (String) -> Unit = {},
     onCountdown: (Countdown) -> Unit = {},
     onWake: () -> Unit = {},
+    onOpenAlerts: () -> Unit = {},
 ) {
     val s = state.snapshot
     val pc = state.selected
@@ -308,32 +309,59 @@ fun Dashboard(
         if (state.pcs.size > 1) item(span = { GridItemSpan(maxLineSpan) }) { Box(Modifier.padding(top = 10.dp)) { PcChips(state, onSelectPc) } }
         item(span = { GridItemSpan(maxLineSpan) }) {
             Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(pc?.name ?: "WR Connect", color = WcColors.Text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    val sub = listOfNotNull(s?.os?.takeIf { it.isNotBlank() }, s?.uptime?.let { "Ligado há ${fmtUptime(it)}" }).joinToString(" • ")
-                    if (sub.isNotEmpty()) Text(sub, color = WcColors.Muted, fontSize = 12.sp)
+                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Image(
+                        painter = painterResource(R.drawable.wr_logo_mark),
+                        contentDescription = "Whale Rocket",
+                        modifier = Modifier.size(30.dp),
+                    )
+                    Column(Modifier.weight(1f)) {
+                        Text(pc?.name ?: "Whale Rocket Mobile", color = WcColors.Text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        val sub = listOfNotNull(s?.os?.takeIf { it.isNotBlank() }, s?.uptime?.let { "Ligado há ${fmtUptime(it)}" }).joinToString(" • ")
+                        if (sub.isNotEmpty()) Text(sub, color = WcColors.Muted, fontSize = 11.5.sp)
+                    }
                 }
                 ConnChip(state.conn)
-                IconButton(onClick = onCustomize) { Icon(Lucide.Sliders.icon(), "Personalizar", tint = WcColors.Secondary, modifier = Modifier.size(20.dp)) }
-                IconButton(onClick = onOpenSettings) { Icon(Lucide.Settings.icon(), "Configurações", tint = WcColors.Secondary, modifier = Modifier.size(20.dp)) }
+                IconButton(onClick = onOpenAlerts) { Icon(Lucide.Bell.icon(), "Alertas", tint = WcColors.Secondary, modifier = Modifier.size(19.dp)) }
+                IconButton(onClick = onCustomize) { Icon(Lucide.Sliders.icon(), "Personalizar", tint = WcColors.Secondary, modifier = Modifier.size(19.dp)) }
+                IconButton(onClick = onOpenSettings) { Icon(Lucide.Settings.icon(), "Configurações", tint = WcColors.Secondary, modifier = Modifier.size(19.dp)) }
             }
         }
         if (s == null) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 WcCard {
-                    Column {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                             CircularProgressIndicator(Modifier.size(20.dp), color = WcColors.Purple, strokeWidth = 2.dp)
-                            Text(
-                                if (state.conn == ConnState.Reconnecting) "Procurando o PC na rede…" else "Conectando ao PC…",
-                                color = WcColors.Secondary, fontSize = 13.sp,
-                            )
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    if (state.conn == ConnState.Reconnecting) "Procurando o PC na rede…" else "Conectando ao PC…",
+                                    color = WcColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                                )
+                                Text(
+                                    "Confira se o celular e o PC estão no mesmo Wi-Fi e se o WR Connect está ligado no Whale Rocket.",
+                                    color = WcColors.Muted, fontSize = 12.sp,
+                                )
+                            }
                         }
                         if (state.conn == ConnState.Reconnecting && pc?.mac != null) {
-                            OutlinedButton(onClick = onWake, modifier = Modifier.padding(top = 10.dp)) { Text("Ligar o PC") }
+                            Button(
+                                onClick = onWake,
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF22C55E), contentColor = Color(0xFF052E16)),
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.fillMaxWidth().height(46.dp),
+                            ) {
+                                Icon(Lucide.Power.icon(strong = true), null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text("Ligar o PC (Wake-on-LAN)", fontWeight = FontWeight.Bold)
+                            }
                         }
                     }
                 }
+            }
+        } else {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                MobileSummaryStrip(s)
             }
         }
         state.layout.cards.filter { it.enabled && cardAvailable(it.id, s, state) }.forEach { pref ->
@@ -421,6 +449,73 @@ private fun DashCard(id: String, state: UiState, s: Snapshot?, onNotes: (String)
 }
 
 @Composable
+private fun MobileSummaryStrip(s: Snapshot) {
+    val pt = Locale("pt", "BR")
+    WcCard {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            SummaryMetric(
+                icon = Lucide.Cpu.icon(),
+                tint = WcColors.Purple,
+                label = "CPU",
+                value = s.cpuUsage?.let { String.format(pt, "%.0f%%", it) } ?: "—",
+                sub = s.cpuTempC?.let { String.format(pt, "%.0f °C", it) },
+                modifier = Modifier.weight(1f),
+            )
+            SummaryMetric(
+                icon = Lucide.Monitor.icon(),
+                tint = WcColors.Green,
+                label = "GPU",
+                value = if (s.hasGpu) s.gpuUsage?.let { String.format(pt, "%.0f%%", it) } ?: "—" else "—",
+                sub = s.gpuTempC?.let { String.format(pt, "%.0f °C", it) },
+                modifier = Modifier.weight(1f),
+            )
+            SummaryMetric(
+                icon = Lucide.MemoryStick.icon(),
+                tint = WcColors.AccentText,
+                label = "RAM",
+                value = s.ramUsage?.let { String.format(pt, "%.0f%%", it) } ?: "—",
+                sub = s.ramUsedBytes?.let { fmtBytes(it) },
+                modifier = Modifier.weight(1f),
+            )
+            SummaryMetric(
+                icon = Lucide.ChartLine.icon(),
+                tint = WcColors.Amber,
+                label = if (s.gaming != null) "FPS" else "Rede ↓",
+                value = s.gaming?.fps?.let { String.format(pt, "%.0f", it) } ?: fmtRate(s.netRx),
+                sub = if (s.gaming != null) s.gaming.game.take(10) else s.score?.let { "Saúde $it" },
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun SummaryMetric(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    tint: Color,
+    label: String,
+    value: String,
+    sub: String?,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Box(
+            Modifier.size(30.dp).clip(RoundedCornerShape(9.dp)).background(tint.copy(alpha = 0.14f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, label, tint = tint, modifier = Modifier.size(16.dp))
+        }
+        Text(label, color = WcColors.Muted, fontSize = 10.sp, fontWeight = FontWeight.Medium)
+        Text(value, color = WcColors.Text, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        if (!sub.isNullOrBlank()) Text(sub, color = WcColors.Muted, fontSize = 9.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
 private fun ConnChip(conn: ConnState) {
     val (label, color) = when (conn) {
         ConnState.Connected -> "Ao vivo" to WcColors.Green
@@ -453,13 +548,13 @@ fun PairScreen(state: UiState, onScan: () -> Unit, onPaste: (String) -> Unit) {
         ) {
             Image(
                 painter = painterResource(R.drawable.ic_launcher_foreground),
-                contentDescription = "WR Connect",
+                contentDescription = "Whale Rocket Mobile",
                 modifier = Modifier.size(68.dp),
             )
         }
-        Text("WR Connect", color = WcColors.Text, fontSize = 26.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 14.dp))
+        Text("Whale Rocket Mobile", color = WcColors.Text, fontSize = 25.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 14.dp))
         Text(
-            "Acompanhe e controle seu PC pelo celular. No PC, abra o Whale Rocket, vá em WR Connect, ligue o serviço e gere o QR Code.",
+            "Acompanhe e controle seu PC pelo celular. No PC, abra o Whale Rocket Suite, vá em WR Connect e gere o QR Code.",
             color = WcColors.Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp, bottom = 24.dp),
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )

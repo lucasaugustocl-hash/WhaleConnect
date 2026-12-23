@@ -22,7 +22,7 @@ object Notifier {
         }
         val n = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_wr_connect)
-            .setContentTitle("WR Connect")
+            .setContentTitle("Whale Rocket Mobile")
             .setContentText(message)
             .setStyle(NotificationCompat.BigTextStyle().bigText(message))
             .setAutoCancel(true)

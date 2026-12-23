@@ -15,9 +15,9 @@ android {
         applicationId = "app.whalerocket.connect"
         minSdk = 29 // Android 10: TLS 1.3 nativo
         targetSdk = 35
-        versionCode = 8
-        versionName = "0.8.0"
-        setProperty("archivesBaseName", "WR-Connect-$versionName")
+        versionCode = 11
+        versionName = "0.11.0"
+        setProperty("archivesBaseName", "Whale-Rocket-Mobile-$versionName")
     }
 
     // Assinatura de distribuição: lê `keystore.properties` (fora do git). Sem o arquivo, o release sai sem assinar.

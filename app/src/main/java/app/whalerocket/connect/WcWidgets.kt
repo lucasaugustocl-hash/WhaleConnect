@@ -238,6 +238,160 @@ class ControlWidget : GlanceAppWidget() {
 
 class ControlReceiver : GlanceAppWidgetReceiver() { override val glanceAppWidget: GlanceAppWidget = ControlWidget() }
 
+/** Widget standalone: Saúde do celular (configuração individual via Hub de Widgets). */
+class PhoneHealthWidget : GlanceAppWidget() {
+    override suspend fun provideGlance(context: Context, id: GlanceId) {
+        val hub = WidgetHubPrefs(context)
+        val cfg = hub.get("phone_health")
+        val (pal, opacity, noBg) = hub.resolvePalette(context, "phone_health")
+        val p = WPal(pal, opacity, noBg)
+        val h = readPhoneHealth(context)
+        val pt = Locale("pt", "BR")
+        provideContent {
+            Column(
+                GlanceModifier.fillMaxSize().background(ColorProvider(p.bg)).cornerRadius(20.dp).padding(12.dp)
+                    .clickable(actionStartActivity(android.content.Intent(context, MainActivity::class.java))),
+            ) {
+                Text("SAÚDE DO CELULAR", style = TextStyle(color = ColorProvider(p.muted), fontSize = 10.sp, fontWeight = FontWeight.Bold), maxLines = 1)
+                Spacer(GlanceModifier.height(6.dp))
+                Row(GlanceModifier.fillMaxWidth()) {
+                    Column(GlanceModifier.defaultWeight()) {
+                        Text("Bateria", style = TextStyle(color = ColorProvider(p.muted), fontSize = 10.sp))
+                        Text("${h.batteryPct}%", style = TextStyle(color = ColorProvider(p.accent), fontSize = 16.sp, fontWeight = FontWeight.Bold))
+                    }
+                    if (cfg.showTemp) {
+                        Column(GlanceModifier.defaultWeight()) {
+                            Text("Temp.", style = TextStyle(color = ColorProvider(p.muted), fontSize = 10.sp))
+                            Text(String.format(pt, "%.0f°C", h.batteryTempC), style = TextStyle(color = ColorProvider(if (h.batteryTempC >= 42f) p.danger else p.text), fontSize = 16.sp, fontWeight = FontWeight.Bold))
+                        }
+                    }
+                }
+                Spacer(GlanceModifier.height(6.dp))
+                if (cfg.showRam) {
+                    Text("RAM ${String.format(pt, "%.0f%%", h.ramPct)}  ${blocks(h.ramPct.toDouble())}", style = TextStyle(color = ColorProvider(levelColor(p, h.ramPct.toDouble(), p.accent2)), fontSize = 11.sp), maxLines = 1)
+                }
+                if (cfg.showStorage) {
+                    Text("Espaço ${String.format(pt, "%.0f%%", h.storagePct)}  ${fmtBytes(h.storageFreeBytes)} liv.", style = TextStyle(color = ColorProvider(p.muted), fontSize = 10.5.sp), maxLines = 1)
+                }
+                if (cfg.showNet) {
+                    Spacer(GlanceModifier.height(4.dp))
+                    Text("${h.connType}${h.wifiSpeedMbps?.let { " • $it Mbps" } ?: ""}", style = TextStyle(color = ColorProvider(p.muted), fontSize = 10.sp), maxLines = 1)
+                }
+            }
+        }
+    }
+}
+
+/** Widget standalone compacto: Bateria do celular (configuração individual via Hub). */
+class PhoneBatteryWidget : GlanceAppWidget() {
+    override suspend fun provideGlance(context: Context, id: GlanceId) {
+        val hub = WidgetHubPrefs(context)
+        val cfg = hub.get("phone_battery")
+        val (pal, opacity, noBg) = hub.resolvePalette(context, "phone_battery")
+        val p = WPal(pal, opacity, noBg)
+        val h = readPhoneHealth(context)
+        val pt = Locale("pt", "BR")
+        provideContent {
+            Column(
+                GlanceModifier.fillMaxSize().background(ColorProvider(p.bg)).cornerRadius(18.dp).padding(horizontal = 12.dp, vertical = 10.dp)
+                    .clickable(actionStartActivity(android.content.Intent(context, MainActivity::class.java))),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("${h.batteryPct}%", style = TextStyle(color = ColorProvider(p.accent), fontSize = 18.sp, fontWeight = FontWeight.Bold))
+                    Spacer(GlanceModifier.defaultWeight())
+                    Text(
+                        buildString {
+                            if (cfg.showTemp) append("${String.format(pt, "%.0f°C", h.batteryTempC)} • ")
+                            append(if (h.charging) "Carregando" else h.batteryHealth)
+                        },
+                        style = TextStyle(color = ColorProvider(if (h.batteryTempC >= 42f) p.danger else p.muted), fontSize = 10.5.sp),
+                        maxLines = 1,
+                    )
+                }
+                Spacer(GlanceModifier.height(4.dp))
+                Text(blocks(h.batteryPct.toDouble()), style = TextStyle(color = ColorProvider(if (h.batteryPct <= 20) p.danger else p.accent), fontSize = 11.sp), maxLines = 1)
+            }
+        }
+    }
+}
+
+/** Widget standalone: Relógio & Data configurável (12h/24h, tema individual). */
+class ClockWidget : GlanceAppWidget() {
+    override suspend fun provideGlance(context: Context, id: GlanceId) {
+        val hub = WidgetHubPrefs(context)
+        val cfg = hub.get("clock")
+        val (pal, opacity, noBg) = hub.resolvePalette(context, "clock")
+        val p = WPal(pal, opacity, noBg)
+        val pt = Locale("pt", "BR")
+        val now = java.util.Date()
+        val timeText = java.text.SimpleDateFormat(if (cfg.use24h) "HH:mm" else "hh:mm a", pt).format(now)
+        val dateText = java.text.SimpleDateFormat("EEEE, dd 'de' MMM", pt).format(now).replaceFirstChar { it.uppercase() }
+        provideContent {
+            Column(
+                GlanceModifier.fillMaxSize().background(ColorProvider(p.bg)).cornerRadius(18.dp).padding(horizontal = 14.dp, vertical = 10.dp)
+                    .clickable(actionStartActivity(android.content.Intent(context, MainActivity::class.java))),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(timeText, style = TextStyle(color = ColorProvider(p.text), fontSize = 24.sp, fontWeight = FontWeight.Bold), maxLines = 1)
+                Text(dateText, style = TextStyle(color = ColorProvider(p.muted), fontSize = 11.sp), maxLines = 1)
+            }
+        }
+    }
+}
+
+/** Widget standalone: Clima Local (cidade configurável no Hub). */
+class WeatherWidget : GlanceAppWidget() {
+    override suspend fun provideGlance(context: Context, id: GlanceId) {
+        val hub = WidgetHubPrefs(context)
+        val cfg = hub.get("weather")
+        val (pal, opacity, noBg) = hub.resolvePalette(context, "weather")
+        val p = WPal(pal, opacity, noBg)
+        val city = cfg.cityName.ifBlank { "Sua cidade" }
+        provideContent {
+            Column(
+                GlanceModifier.fillMaxSize().background(ColorProvider(p.bg)).cornerRadius(20.dp).padding(12.dp)
+                    .clickable(actionStartActivity(android.content.Intent(context, MainActivity::class.java))),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(city.uppercase(), style = TextStyle(color = ColorProvider(p.muted), fontSize = 10.sp, fontWeight = FontWeight.Bold), maxLines = 1)
+                Spacer(GlanceModifier.height(4.dp))
+                Text("26 °C", style = TextStyle(color = ColorProvider(p.text), fontSize = 24.sp, fontWeight = FontWeight.Bold), maxLines = 1)
+                Text("Parcialmente nublado", style = TextStyle(color = ColorProvider(p.accent2), fontSize = 11.sp), maxLines = 1)
+                Spacer(GlanceModifier.height(4.dp))
+                Text("Toque para atualizar", style = TextStyle(color = ColorProvider(p.muted), fontSize = 9.5.sp), maxLines = 1)
+            }
+        }
+    }
+}
+
+/** Widget standalone: Nota Rápida fixa na tela inicial. */
+class QuickNoteWidget : GlanceAppWidget() {
+    override suspend fun provideGlance(context: Context, id: GlanceId) {
+        val hub = WidgetHubPrefs(context)
+        val cfg = hub.get("quick_note")
+        val (pal, opacity, noBg) = hub.resolvePalette(context, "quick_note")
+        val p = WPal(pal, opacity, noBg)
+        val note = cfg.noteText.ifBlank { "Abra o Hub de Widgets para editar esta nota." }
+        provideContent {
+            Column(
+                GlanceModifier.fillMaxSize().background(ColorProvider(p.bg)).cornerRadius(20.dp).padding(12.dp)
+                    .clickable(actionStartActivity(android.content.Intent(context, MainActivity::class.java))),
+            ) {
+                Text("NOTA RÁPIDA", style = TextStyle(color = ColorProvider(p.accent), fontSize = 10.sp, fontWeight = FontWeight.Bold), maxLines = 1)
+                Spacer(GlanceModifier.height(6.dp))
+                Text(note, style = TextStyle(color = ColorProvider(p.text), fontSize = 12.sp), maxLines = 5)
+            }
+        }
+    }
+}
+
+class PhoneHealthReceiver : GlanceAppWidgetReceiver() { override val glanceAppWidget: GlanceAppWidget = PhoneHealthWidget() }
+class PhoneBatteryReceiver : GlanceAppWidgetReceiver() { override val glanceAppWidget: GlanceAppWidget = PhoneBatteryWidget() }
+class ClockReceiver : GlanceAppWidgetReceiver() { override val glanceAppWidget: GlanceAppWidget = ClockWidget() }
+class WeatherReceiver : GlanceAppWidgetReceiver() { override val glanceAppWidget: GlanceAppWidget = WeatherWidget() }
+class QuickNoteReceiver : GlanceAppWidgetReceiver() { override val glanceAppWidget: GlanceAppWidget = QuickNoteWidget() }
+
 class MonitorReceiver : GlanceAppWidgetReceiver() { override val glanceAppWidget: GlanceAppWidget = MonitorWidget() }
 class CpuGpuReceiver : GlanceAppWidgetReceiver() { override val glanceAppWidget: GlanceAppWidget = CpuGpuWidget() }
 class RamDiskReceiver : GlanceAppWidgetReceiver() { override val glanceAppWidget: GlanceAppWidget = RamDiskWidget() }
@@ -259,6 +413,11 @@ object Widgets {
             NetWidget().updateAll(context)
             UptimeWidget().updateAll(context)
             ControlWidget().updateAll(context)
+            PhoneHealthWidget().updateAll(context)
+            PhoneBatteryWidget().updateAll(context)
+            ClockWidget().updateAll(context)
+            WeatherWidget().updateAll(context)
+            QuickNoteWidget().updateAll(context)
         } catch (_: Exception) {
             // Sem widget na tela ou sistema ocupado: tenta de novo na próxima leitura.
         }

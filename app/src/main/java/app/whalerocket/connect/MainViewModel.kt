@@ -308,7 +308,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun pairFromText(raw: String?) {
         val link = raw?.let { PairingLink.parse(it) }
         if (link == null) {
-            _state.update { it.copy(message = "Esse QR não é do WR Connect. Escaneie o QR mostrado no PC, em WR Connect.") }
+            _state.update { it.copy(message = "Esse QR não é do Whale Rocket Mobile. Escaneie o QR mostrado no PC, em WR Connect.") }
             return
         }
         _state.update { it.copy(pairingWait = true, message = null) }
@@ -360,7 +360,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     is LinkEnd.Bye -> {
                         val msg = when (end.reason) {
                             "revoked" -> "Este celular foi removido no PC."
-                            "disabled" -> "O WR Connect foi desligado no PC."
+                            "disabled" -> "O serviço WR Connect foi desligado no PC."
                             else -> "O PC encerrou a conexão."
                         }
                         if (end.reason == "revoked") {

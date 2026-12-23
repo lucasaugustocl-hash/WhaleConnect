@@ -57,7 +57,7 @@ class MonitorService : Service() {
         )
         val n: Notification = NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_wr_connect)
-            .setContentTitle("WR Connect")
+            .setContentTitle("Whale Rocket Mobile")
             .setContentText("Acompanhando o PC para widgets e alertas")
             .setContentIntent(open)
             .addAction(0, "Parar", stop)

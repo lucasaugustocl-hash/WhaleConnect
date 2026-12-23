@@ -48,7 +48,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -103,12 +105,17 @@ fun ControlScreen(
     val control = state.control
     val access = control.access
     val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
     var ask by remember { mutableStateOf<Ask?>(null) }
     var warning by remember { mutableStateOf<String?>(null) }
 
     fun request(action: String, args: String = "", question: String = "${actionTitle(action)} o PC?") {
         warning = null
-        if (guardFor(action) == Guard.None) onCommand(action, args) else ask = Ask(action, args, question)
+        val guard = guardFor(action)
+        haptic.performHapticFeedback(
+            if (guard == Guard.Biometric) HapticFeedbackType.LongPress else HapticFeedbackType.TextHandleMove
+        )
+        if (guard == Guard.None) onCommand(action, args) else ask = Ask(action, args, question)
     }
 
     fun confirmed(a: Ask) {
@@ -247,7 +254,7 @@ fun ControlScreen(
                 control.processes.forEach { process ->
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text(process.name, color = WcColors.Text, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(process.name, color = WcColors.Text, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             Text(fmtBytes(process.memBytes) + " de memória", color = WcColors.Muted, fontSize = 11.sp)
                         }
                         if (process.protected) {
